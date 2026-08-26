@@ -71,6 +71,13 @@ Being honest about the gaps, because they are real:
 - **Modes above 720p are not selected** — the per-frame copy into a Bitmap costs more
   than it is worth.
 
+## Icon
+
+A lens mark: dark pupil, light ring, dark surround, on amber. Flat on purpose - it is
+legible at launcher size, which the more detailed drafts were not. Shipped as an
+adaptive icon, so it takes whatever mask the launcher applies, with a monochrome layer
+for themed icons.
+
 ## Requirements
 
 - Android 10 or newer
