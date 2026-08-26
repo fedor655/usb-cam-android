@@ -57,7 +57,15 @@ android {
 }
 
 dependencies {
-    implementation 'com.herohan:UVCAndroid:1.0.9'
+    // Patched build of shiyinghan/UVCAndroid. The published artifact drops frames
+    // damaged in transit into the app instead of discarding them; this build restores
+    // the check its own upstream (saki4510t/UVCCamera) has. See README.
+    implementation files('libs/uvccamera-patched.aar')
+
+    // Dependencies the AAR would have brought in through its POM.
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'com.google.android.material:material:1.9.0'
 
     // UVCAndroid pulls kotlin-stdlib-jdk7/jdk8 1.6.21, which collide with the
     // kotlin-stdlib 1.8.22 that arrives transitively: since Kotlin 1.8 those two

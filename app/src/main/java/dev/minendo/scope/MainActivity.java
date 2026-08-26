@@ -45,11 +45,10 @@ import java.util.Locale;
 /**
  * A USB (UVC) endoscope viewer: live preview, stills and muted video.
  *
- * Frames are taken from the camera as RGBA and drawn here rather than handed to the
- * library's renderer, because a frame damaged in transit over USB has to be dropped
- * before it reaches the screen and the library has no idea which those are. See
- * {@link SeamDetector} for how damage is recognised and {@link FrameRecorder} for why
- * recording is fed the same way.
+ * Frames arrive already filtered: the bundled UVC library is a patched build that
+ * recognises a frame damaged in transit from the USB packet status and never delivers
+ * it. This class only draws what it is given. See {@link FrameRecorder} for why
+ * recording is fed from the same frames rather than by the library's own recorder.
  */
 public class MainActivity extends Activity implements ICameraHelper.StateCallback {
 
@@ -70,8 +69,8 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
     private static final long ADOPT_DELAY_MS = 700;
     private static final int ADOPT_MAX_ATTEMPTS = 5;
 
-    /** Above this, a frame costs more to copy and check than the filter is worth. */
-    private static final int MAX_FILTERED_PIXELS = 1280 * 720;
+    /** Beyond this, the per-frame copy into a Bitmap costs more than it is worth. */
+    private static final int MAX_PREVIEW_PIXELS = 1280 * 720;
 
     private ICameraHelper cameraHelper;
     private AspectRatioSurfaceView preview;
@@ -80,7 +79,6 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
     private Button recordButton;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final SeamDetector detector = new SeamDetector();
     private final FrameRecorder recorder = new FrameRecorder();
 
     private boolean surfaceReady;
@@ -93,11 +91,8 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
     private Bitmap frameBitmap;
     private final Object bitmapLock = new Object();
 
-    private int dropped;
     private int shown;
     private long statsWindowStart;
-    private int arrived;
-    private long detectNs, renderNs;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -173,7 +168,7 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
 
     private void beginSession() {
         if (cameraHelper != null) {
-            return;
+                return;
         }
         registerReceiver(permissionReceiver,
                 new IntentFilter(ACTION_USB_PERMISSION), RECEIVER_NOT_EXPORTED);
@@ -200,7 +195,6 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
             cameraHelper.release();
             cameraHelper = null;
         }
-        detector.reset();
         showControls(false);
         status.setText(R.string.status_waiting);
     }
@@ -238,6 +232,10 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
      * intent, which recent Android refuses without ever showing a prompt.
      */
     private void select(UsbDevice device) {
+        // Callbacks are queued, so one can arrive after onStop released the helper.
+        if (cameraHelper == null) {
+            return;
+        }
         if (device.getDeviceName().equals(selectedDeviceName)) {
             return;
         }
@@ -286,6 +284,9 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
 
     @Override
     public void onDeviceOpen(UsbDevice device, boolean isFirstOpen) {
+        if (cameraHelper == null) {
+            return;
+        }
         Size size = largestUsableSize();
         if (size != null) {
             cameraHelper.openCamera(size);
@@ -296,6 +297,9 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
 
     @Override
     public void onCameraOpen(UsbDevice device) {
+        if (cameraHelper == null) {
+            return;
+        }
         cameraHelper.startPreview();
         cameraReady = true;
         try {
@@ -315,7 +319,6 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
             preview.getHolder().setFixedSize(size.width, size.height);
             say("preview " + size.width + "x" + size.height);
         }
-        detector.reset();
         startFrameFlowIfReady();
         showControls(true);
     }
@@ -357,12 +360,15 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
 
     /** Picks the sharpest mode the tear filter can still keep up with. */
     private Size largestUsableSize() {
+        if (cameraHelper == null) {
+            return null;
+        }
         List<Size> sizes = cameraHelper.getSupportedSizeList();
         Size best = null;
         if (sizes != null) {
             for (Size s : sizes) {
                 int pixels = s.width * s.height;
-                if (pixels > MAX_FILTERED_PIXELS) {
+                if (pixels > MAX_PREVIEW_PIXELS) {
                     continue;
                 }
                 if (best == null || pixels > best.width * best.height) {
@@ -387,19 +393,10 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
     private final IFrameCallback frameCallback = new IFrameCallback() {
         @Override
         public void onFrame(ByteBuffer frame) {
-            long t0 = System.nanoTime();
-            boolean damaged = detector.isDamaged(frame, frameWidth, frameHeight);
-            long t1 = System.nanoTime();
-            detectNs += t1 - t0;
-            arrived++;
-            if (damaged) {
-                dropped++;
-                return;
-            }
+            // Frames damaged in transit never get here: the driver recognises them
+            // from the USB packet status and drops them before delivery.
             shown++;
-            long t2 = System.nanoTime();
             renderFrame(frame);
-            renderNs += System.nanoTime() - t2;
             if (recorder.isRecording()) {
                 recorder.submit(frame);
             }
@@ -413,17 +410,8 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
         if (elapsed < 5000) {
             return;
         }
-        Log.i(TAG, String.format(Locale.US,
-                "%.1f fps in, %.1f shown, %d dropped, thr %.1f | detect %.1fms render %.1fms",
-                arrived * 1000f / elapsed, shown * 1000f / elapsed, dropped,
-                detector.threshold(),
-                arrived > 0 ? detectNs / 1e6f / arrived : 0,
-                shown > 0 ? renderNs / 1e6f / shown : 0));
+        Log.i(TAG, String.format(Locale.US, "%.1f fps", shown * 1000f / elapsed));
         shown = 0;
-        dropped = 0;
-        arrived = 0;
-        detectNs = 0;
-        renderNs = 0;
         statsWindowStart = now;
     }
 

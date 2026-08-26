@@ -35,14 +35,22 @@ native driver and never delivers them:
 if (LIKELY(!strmh->hold_bfh_err)) strmh->user_cb(&strmh->frame, strmh->user_ptr);
 ```
 
-The library this app uses, [UVCAndroid][herohan], is a fork that lost that check — it
-silently skips the bad packet and passes the spliced frame on. So the damage is repaired
-one layer higher: frames are taken as RGBA, checked for a seam, and only intact ones are
-drawn. See [`SeamDetector.java`](app/src/main/java/dev/minendo/scope/SeamDetector.java).
+[UVCAndroid][herohan] is a fork that lost that check — it notices the bad packet, skips
+it, and passes the spliced frame on as if nothing happened. Everything needed to know
+better is present at that point: `libusb` reports the packet status directly.
 
-Measured before and after, same camera and scene: **13/30 torn → 0/30**. The cost is
-frame rate — around 24 fps shown instead of 30 delivered, which is what the reference
-implementation also gives, because it drops the same frames for the same reason.
+So the fix belongs there, not in the app. This project uses a
+[patched build of UVCAndroid][fork] that restores the check: a per-frame error flag set
+on a failed isochronous packet, a header with the error bit, a bogus header length or a
+buffer overflow, and a delivery thread that discards any frame carrying it.
+
+Measured on the development camera: **13 of 30 displayed frames torn before, 0 of 32
+after**, with about 8% of frames discarded as damaged.
+
+An earlier version of this app detected the seam in the picture instead, by looking for
+a column boundary that stepped far harder than any real edge. It worked, but it depended
+on the scene: point the camera at a blank wall and the same damage leaves no visible
+seam to find. That approach is preserved in the `v1-heuristic-filter` branch.
 
 ## What it does not do
 
@@ -53,16 +61,15 @@ Being honest about the gaps, because they are real:
 - **No IP cameras, ONVIF, cloud upload, motion detection or scheduled capture.** If you
   need those, this is the wrong app.
 - **No settings screen.** Resolution is chosen automatically; the tear filter is always on.
-- **Not tested with MJPEG cameras.** The camera used for development is uncompressed-only.
-  A damaged MJPEG frame looks different — blocks or truncation rather than a sideways
-  shift — and the detector may not recognise it. Untested, not known to fail.
 - **Tested on exactly one camera** (`1908:2311 "USB2.0 PC CAMERA"`) and one phone
-  (Pixel 8 Pro, Android 16). The seam threshold is learned at runtime rather than
-  hard-coded, so it should adapt — but that adaptation has not been verified elsewhere.
-- **The filter still lets some damage through.** Roughly one frame in several hundred,
-  in current testing. Being worked on.
-- **Frames above 720p are not filtered** — the per-frame copy costs more than it is worth.
-  Such a mode is simply not selected.
+  (Pixel 8 Pro, Android 16). The damaged-frame check works from USB packet status rather
+  than image content, so it does not depend on the camera or the scene — but that has
+  not been verified on other hardware.
+- **Frame rate follows the camera.** On the development camera it ranges from about
+  10 fps in dim light to near 30 in good light: the sensor lengthens exposure when it
+  is dark. Discarded frames reduce it further, by the damage rate.
+- **Modes above 720p are not selected** — the per-frame copy into a Bitmap costs more
+  than it is worth.
 
 ## Requirements
 
@@ -95,6 +102,17 @@ cd usb-cam-min
 Requires an Android SDK with API 35. Output lands in `app/build/outputs/apk/release/`,
 one APK per ABI.
 
+`app/libs/uvccamera-patched.aar` is a prebuilt copy of the patched library, committed so
+that a clone builds without an NDK. To rebuild it yourself:
+
+```bash
+git clone -b restore-damaged-frame-check https://github.com/fedor655/UVCAndroid
+cd UVCAndroid && ./gradlew :libuvccamera:assembleRelease
+cp libuvccamera/build/outputs/aar/libuvccamera-release.aar \n   ../usb-cam-min/app/libs/uvccamera-patched.aar
+```
+
+That needs NDK 27 and CMake 3.22, and takes a few minutes.
+
 To sign your own build, create `signing.properties` in the project root:
 
 ```properties
@@ -110,9 +128,10 @@ Without that file the release build still compiles — it is simply unsigned.
 
 [Apache 2.0](LICENSE).
 
-Uses [UVCAndroid][herohan] by herohan, which derives from [UVCCamera][saki] by saki4510t,
-both Apache 2.0. The native USB and video decoding is theirs; this project is the
-application layer on top.
+Uses a [patched build][fork] of [UVCAndroid][herohan] by shiyinghan, which derives from
+[UVCCamera][saki] by saki4510t, both Apache 2.0. The native USB and video decoding is
+theirs; this project is the application layer on top, plus the restored frame check.
 
 [saki]: https://github.com/saki4510t/UVCCamera
 [herohan]: https://github.com/shiyinghan/UVCAndroid
+[fork]: https://github.com/fedor655/UVCAndroid/tree/restore-damaged-frame-check
