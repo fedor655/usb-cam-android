@@ -102,7 +102,7 @@ not just against the source.
 ## Building
 
 ```bash
-git clone https://github.com/fedor655/usb-cam
+git clone https://github.com/fedor655/usb-cam-android
 cd usb-cam-android
 ./gradlew assembleRelease
 ```
