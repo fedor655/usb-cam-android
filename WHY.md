@@ -72,6 +72,15 @@ address on the app's Google Play listing
 not contain the credential itself — offer it, confirm the recipient, then send it
 over a channel they choose, and keep a dated copy of what was sent.
 
+**If the developer does not respond, or you want the platform involved:** Google
+Play accepts reports about apps that break its Developer Program Policies —
+including insecure handling of user data — through its report form:
+`support.google.com/googleplay/workflow/11036849` (also reachable from the app's
+Play page → three-dot menu → *Flag as inappropriate*). This is the right channel
+for a policy or security concern; it is separate from user reviews, which are for
+sharing experience and are not read as bug reports. Coordinated disclosure still
+comes first: give the developer a chance to fix it before escalating.
+
 [saki4510t/UVCCamera]: https://github.com/saki4510t/UVCCamera
 [shiyinghan/UVCAndroid]: https://github.com/shiyinghan/UVCAndroid
 [fork]: https://github.com/fedor655/UVCAndroid/tree/restore-damaged-frame-check
