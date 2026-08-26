@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">USB Cam Min</string>
+
+    <string name="status_waiting">Plug in a USB camera</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_detached">Camera unplugged</string>
+    <string name="status_error">Camera error</string>
+    <string name="status_permission">USB access was not granted</string>
+    <string name="status_needs_camera">Camera access is needed to open a USB camera</string>
+
+    <string name="action_photo">Photo</string>
+    <string name="action_record">Record</string>
+    <string name="action_stop">Stop</string>
+
+    <string name="toast_photo_saved">Photo saved</string>
+    <string name="toast_video_saved">Video saved</string>
+    <string name="toast_save_failed">Could not save</string>
+    <string name="toast_no_camera">No camera connected</string>
+</resources>

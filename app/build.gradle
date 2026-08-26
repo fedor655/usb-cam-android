@@ -1,0 +1,70 @@
+plugins { id 'com.android.application' }
+
+// Signing material is kept out of the repository. Without it the release build
+// still works, it is simply unsigned - see README for how to supply your own.
+def signingProps = new Properties()
+def signingFile = rootProject.file('signing.properties')
+if (signingFile.exists()) {
+    signingFile.withInputStream { signingProps.load(it) }
+}
+
+android {
+    namespace 'dev.minendo.scope'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "dev.minendo.scope"
+        minSdk 29                 // Android 10 — scoped storage, no storage permission needed
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"       // a version, not a date
+    }
+
+    signingConfigs {
+        release {
+            if (signingProps['storeFile']) {
+                storeFile rootProject.file(signingProps['storeFile'])
+                storePassword signingProps['storePassword']
+                keyAlias signingProps['keyAlias']
+                keyPassword signingProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingProps['storeFile'] ? signingConfigs.release : null
+        }
+    }
+
+    // One APK per ABI, matching how the original app ships its native code.
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a'
+            universalApk false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.herohan:UVCAndroid:1.0.9'
+
+    // UVCAndroid pulls kotlin-stdlib-jdk7/jdk8 1.6.21, which collide with the
+    // kotlin-stdlib 1.8.22 that arrives transitively: since Kotlin 1.8 those two
+    // artifacts were folded into the main stdlib. Aligning the versions turns them
+    // into empty shims instead of duplicate classes.
+    constraints {
+        implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+        implementation 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+    }
+}

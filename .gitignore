@@ -1,0 +1,35 @@
+# Build output
+build/
+.gradle/
+*.apk
+*.aab
+
+# Local configuration - machine specific
+local.properties
+
+# Signing material - never commit
+keystore/
+*.jks
+*.keystore
+signing.properties
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Working files from development
+tear/
+raw/
+recframes/
+cand/
+_lib/
+shots/
+*.png
+*.mp4
+*.txt
+
+# Local working files
+.adb_target
+.phone_ip
+*.jpg

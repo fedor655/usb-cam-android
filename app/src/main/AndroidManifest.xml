@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- USB host is what this app actually needs, and it is genuinely required. -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="true" />
+
+    <!--
+      The one permission this app needs. Since Android 14 the system requires
+      CAMERA to hand out access to a USB video class device: without it
+      UsbManager.requestPermission is refused outright, with no prompt shown and
+      only "Camera permission required for USB video class devices" in logcat.
+      It is not about the built-in camera - a UVC endoscope needs it too.
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!--
+      UVCAndroid declares five more permissions defensively in its own manifest,
+      and manifest merging would pull them all into this APK. None are reachable
+      from how this app uses the library, so each is removed:
+
+        RECORD_AUDIO             - video is captured muted (setAudioCaptureEnable(false))
+        MANAGE_EXTERNAL_STORAGE  - all-files access; MediaStore replaces it
+        READ/WRITE_EXTERNAL_*    - unnecessary at minSdk 29
+        FOREGROUND_SERVICE       - the library's CameraConnectionService is a plain
+                                   singleton class, not an android.app.Service
+
+      Verified against the built APK with aapt2, not just against this file.
+    -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@android:drawable/ic_menu_camera"
+        android:allowBackup="false"
+        android:theme="@style/Theme.MinScope">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:launchMode="singleTop">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Launch when a UVC camera is plugged in. -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/device_filter" />
+        </activity>
+    </application>
+</manifest>
