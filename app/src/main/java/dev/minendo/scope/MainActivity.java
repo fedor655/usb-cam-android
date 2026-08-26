@@ -55,7 +55,7 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
     private static final String TAG = "MinScope";
 
     /** Album name under Pictures/ and Movies/. */
-    private static final String ALBUM = "UsbCamMin";
+    private static final String ALBUM = "UsbCam";
 
     /** Private to this app; the intent carrying it is explicit. */
     private static final String ACTION_USB_PERMISSION = "dev.minendo.scope.USB_PERMISSION";

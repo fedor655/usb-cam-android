@@ -1,4 +1,4 @@
-# USB Cam Min
+# USB Cam
 
 A minimal Android viewer for USB (UVC) cameras and endoscopes. Live preview, stills,
 video. No ads, no analytics, no network access at all.
@@ -10,7 +10,7 @@ at 640×480 they show frames that were damaged in transit over USB.
 ## What it does
 
 - Live preview from any UVC camera over USB OTG
-- Stills to `Pictures/UsbCamMin`, video to `Movies/UsbCamMin` — both visible in the gallery
+- Stills to `Pictures/UsbCam`, video to `Movies/UsbCam` — both visible in the gallery
 - Picks the sharpest mode the device offers, up to 720p
 - Drops frames damaged in transit instead of drawing them
 
@@ -50,7 +50,8 @@ after**, with about 8% of frames discarded as damaged.
 An earlier version of this app detected the seam in the picture instead, by looking for
 a column boundary that stepped far harder than any real edge. It worked, but it depended
 on the scene: point the camera at a blank wall and the same damage leaves no visible
-seam to find. That approach is preserved in the `v1-heuristic-filter` branch.
+seam to find, so damage slipped through - and a sharp vertical edge in the picture was
+sometimes mistaken for damage. Reading the USB packet status has neither problem.
 
 ## What it does not do
 
