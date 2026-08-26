@@ -108,7 +108,8 @@ that a clone builds without an NDK. To rebuild it yourself:
 ```bash
 git clone -b restore-damaged-frame-check https://github.com/fedor655/UVCAndroid
 cd UVCAndroid && ./gradlew :libuvccamera:assembleRelease
-cp libuvccamera/build/outputs/aar/libuvccamera-release.aar \n   ../usb-cam-min/app/libs/uvccamera-patched.aar
+cp libuvccamera/build/outputs/aar/libuvccamera-release.aar \
+   ../usb-cam-min/app/libs/uvccamera-patched.aar
 ```
 
 That needs NDK 27 and CMake 3.22, and takes a few minutes.
