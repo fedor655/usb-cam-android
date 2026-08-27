@@ -326,6 +326,7 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
     @Override
     public void onCameraClose(UsbDevice device) {
         cameraReady = false;
+        clearPreview();
         showControls(false);
     }
 
@@ -340,6 +341,7 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
         if (recorder.isRecording()) {
             recorder.stop();
         }
+        clearPreview();
         showControls(false);
         status.setText(R.string.status_detached);
     }
@@ -354,6 +356,7 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
     public void onError(UsbDevice device, CameraException e) {
         Log.e(TAG, "camera error", e);
         cameraReady = false;
+        clearPreview();
         showControls(false);
         status.setText(R.string.status_error);
     }
@@ -447,6 +450,36 @@ public class MainActivity extends Activity implements ICameraHelper.StateCallbac
                     surface.unlockCanvasAndPost(canvas);
                 } catch (Exception ignored) {
                     // surface went away mid-frame
+                }
+            }
+        }
+    }
+
+    /**
+     * Paints the preview black. A SurfaceView keeps showing the last buffer posted to
+     * it, so without this the final frame would stay frozen on screen after the camera
+     * is unplugged - and that last frame is often the partial one captured mid-transfer
+     * as the device left the bus.
+     */
+    private synchronized void clearPreview() {
+        Surface surface = preview.getHolder().getSurface();
+        if (surface == null || !surface.isValid()) {
+            return;
+        }
+        Canvas canvas = null;
+        try {
+            canvas = surface.lockCanvas(null);
+            if (canvas != null) {
+                canvas.drawColor(android.graphics.Color.BLACK);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "clear failed", e);
+        } finally {
+            if (canvas != null) {
+                try {
+                    surface.unlockCanvasAndPost(canvas);
+                } catch (Exception ignored) {
+                    // surface went away
                 }
             }
         }
