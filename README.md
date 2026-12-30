@@ -1,5 +1,7 @@
 # USB Cam
 
+> К сожалению, этого описания пока нет на русском. Его можно перевести самостоятельно, например встроенным переводчиком браузера.
+
 A minimal Android viewer for USB (UVC) cameras and endoscopes. Live preview, stills,
 video. No ads, no analytics, no network access at all.
 
